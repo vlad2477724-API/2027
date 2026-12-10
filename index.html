@@ -336,6 +336,60 @@
         };
 
         /**
+         * Генерация 10 уникальных 3-значных кодов (первый код — 263)
+         */
+        function generateUniqueCodes() {
+            const firstCode = "263";
+            const presetExamples = ["365", "956"];
+            const used = new Set([firstCode, ...presetExamples]);
+            const codes = [firstCode, ...presetExamples];
+
+            while (codes.length < 10) {
+                const num = Math.floor(100 + Math.random() * 900).toString();
+                if (!used.has(num)) {
+                    used.add(num);
+                    codes.push(num);
+                }
+            }
+            return codes;
+        }
+
+        function initGame() {
+            const saved = localStorage.getItem("ny2027_calendar_v4_save");
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.days) && parsed.days.length === 10) {
+                        gameState = parsed;
+                        updateSoundUI();
+                        renderAll();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("Ошибка загрузки сохранения:", e);
+                }
+            }
+            createNewGameData();
+            renderAll();
+        }
+
+        function createNewGameData() {
+            const codes = generateUniqueCodes();
+            gameState.days = Array.from({ length: 10 }, (_, idx) => ({
+                number: idx + 1,
+                day: 16 + idx,
+                code: codes[idx],
+                opened: false
+            }));
+            gameState.victoryShown = false;
+            saveGame();
+        }
+
+        function saveGame() {
+            localStorage.setItem("ny2027_calendar_v4_save", JSON.stringify(gameState));
+        }
+
+        /**
          * 10 настоящих новогодних и рождественских мелодий
          * Формат: массив объектов { n: "E5", d: 0.25 }, каждая заканчивается длинной нотой (1.1–1.35 сек)
          */
