@@ -154,7 +154,7 @@
         </section>
     </main>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ПОКАЗ КОДА ПРИ ОТКРЫТИИ ЯЧЕЙКИ (БЕЗ ДУБЛИРОВАНИЯ НОМЕРА И БЕЗ КНОПКИ КОПИРОВАНИЯ) -->
+    <!-- МОДАЛЬНОЕ ОКНО: ПОКАЗ КОДА ПРИ ОТКРЫТИИ ЯЧЕЙКИ -->
     <div id="code-popup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
         <div class="glass-panel border-2 border-amber-400 rounded-3xl w-full max-w-md p-6 sm:p-7 text-center shadow-2xl pop-in relative overflow-hidden">
             <div class="absolute -top-12 -right-12 w-36 h-36 bg-amber-500/20 rounded-full blur-2xl"></div>
@@ -231,7 +231,7 @@
     <!-- Всплывающее уведомление (Toast) -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 border border-amber-400/70 text-white px-5 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
         <span id="toast-icon">✅</span>
-        <span id="toast-msg">Код скопирован!</span>
+        <span id="toast-msg">Уведомление</span>
     </div>
 
     <script>
@@ -330,81 +330,26 @@
         ];
 
         let gameState = {
-            days: [], // { number: 1..10, day: 16..25, code: "264", opened: false }
+            days: [], // { number: 1..10, day: 16..25, code: "263", opened: false }
             soundEnabled: true,
             victoryShown: false
         };
 
         /**
-         * Генерация 10 уникальных 3-значных кодов (первый код — 263)
+         * 10 настоящих новогодних и рождественских мелодий
+         * Формат: массив объектов { n: "E5", d: 0.25 }, каждая заканчивается длинной нотой (1.1–1.35 сек)
          */
-        function generateUniqueCodes() {
-            const firstCode = "263";
-            const presetExamples = ["365", "956"];
-            const used = new Set([firstCode, ...presetExamples]);
-            const codes = [firstCode, ...presetExamples];
-
-            while (codes.length < 10) {
-                const num = Math.floor(100 + Math.random() * 900).toString();
-                if (!used.has(num)) {
-                    used.add(num);
-                    codes.push(num);
-                }
-            }
-            return codes;
-        }
-
-        function initGame() {
-            const saved = localStorage.getItem("ny2027_calendar_v4_save");
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    if (parsed && Array.isArray(parsed.days) && parsed.days.length === 10) {
-                        gameState = parsed;
-                        updateSoundUI();
-                        renderAll();
-                        return;
-                    }
-                } catch (e) {
-                    console.warn("Ошибка загрузки сохранения.");
-                }
-            }
-            createNewGameData();
-            renderAll();
-        }
-
-        function createNewGameData() {
-            const codes = generateUniqueCodes();
-            gameState.days = Array.from({ length: 10 }, (_, idx) => ({
-                number: idx + 1,
-                day: 16 + idx,
-                code: codes[idx],
-                opened: false
-            }));
-            gameState.victoryShown = false;
-            saveGame();
-        }
-
-        function saveGame() {
-            localStorage.setItem("ny2027_calendar_v4_save", JSON.stringify(gameState));
-        }
-
-        /**
-         * 10 настоящих новогодних и рождественских мелодий (музыкальная шкатулка / колокольчики через Tone.js)
-         */
-        let holidaySynth = null;
-
         const NEW_YEAR_MELODIES = [
-            // 1. Jingle Bells (Полный припев с завершением)
+            // 1. Jingle Bells (Бубенцы)
             [
                 { n: "E5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "E5", d: 0.44 },
                 { n: "E5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "E5", d: 0.44 },
                 { n: "E5", d: 0.22 }, { n: "G5", d: 0.22 }, { n: "C5", d: 0.32 }, { n: "D5", d: 0.14 }, { n: "E5", d: 0.75 },
                 { n: "F5", d: 0.22 }, { n: "F5", d: 0.22 }, { n: "F5", d: 0.32 }, { n: "F5", d: 0.14 },
-                { n: "F5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "E5", d: 0.12 }, { n: "E5", d: 0.12 },
-                { n: "G5", d: 0.22 }, { n: "G5", d: 0.22 }, { n: "F5", d: 0.22 }, { n: "D5", d: 0.22 }, { n: "C5", d: 0.85 }
+                { n: "F5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "E5", d: 0.13 }, { n: "E5", d: 0.13 },
+                { n: "G5", d: 0.22 }, { n: "G5", d: 0.22 }, { n: "F5", d: 0.22 }, { n: "D5", d: 0.22 }, { n: "C5", d: 1.25 }
             ],
-            // 2. В лесу родилась ёлочка (Полный куплет)
+            // 2. В лесу родилась ёлочка
             [
                 { n: "C5", d: 0.28 }, { n: "A5", d: 0.28 }, { n: "A5", d: 0.28 }, { n: "G5", d: 0.28 },
                 { n: "A5", d: 0.28 }, { n: "F5", d: 0.28 }, { n: "C5", d: 0.28 }, { n: "C5", d: 0.36 },
@@ -413,114 +358,172 @@
                 { n: "C6", d: 0.28 }, { n: "D5", d: 0.28 }, { n: "D5", d: 0.28 }, { n: "Bb5", d: 0.28 },
                 { n: "Bb5", d: 0.28 }, { n: "A5", d: 0.28 }, { n: "G5", d: 0.28 }, { n: "F5", d: 0.36 },
                 { n: "C5", d: 0.28 }, { n: "A5", d: 0.28 }, { n: "A5", d: 0.28 }, { n: "G5", d: 0.28 },
-                { n: "A5", d: 0.28 }, { n: "F5", d: 0.85 }
+                { n: "A5", d: 0.28 }, { n: "F5", d: 1.25 }
             ],
-            // 3. Щедрик (Carol of the Bells — основная тема и каскад)
+            // 3. Щедрик (Carol of the Bells)
             [
-                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.13 }, { n: "Bb4", d: 0.13 }, { n: "G4", d: 0.24 },
-                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.13 }, { n: "Bb4", d: 0.13 }, { n: "G4", d: 0.24 },
-                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.13 }, { n: "Bb4", d: 0.13 }, { n: "G4", d: 0.24 },
-                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.13 }, { n: "Bb4", d: 0.13 }, { n: "G4", d: 0.24 },
-                { n: "D5", d: 0.24 }, { n: "C5", d: 0.13 }, { n: "D5", d: 0.13 }, { n: "Bb4", d: 0.24 },
-                { n: "D5", d: 0.24 }, { n: "C5", d: 0.13 }, { n: "D5", d: 0.13 }, { n: "Bb4", d: 0.24 },
-                { n: "G5", d: 0.24 }, { n: "G5", d: 0.13 }, { n: "G5", d: 0.13 }, { n: "F5", d: 0.13 }, { n: "Eb5", d: 0.13 },
-                { n: "D5", d: 0.24 }, { n: "D5", d: 0.13 }, { n: "D5", d: 0.13 }, { n: "C5", d: 0.13 }, { n: "Bb4", d: 0.13 },
-                { n: "G4", d: 0.85 }
+                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.14 }, { n: "Bb4", d: 0.14 }, { n: "G4", d: 0.24 },
+                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.14 }, { n: "Bb4", d: 0.14 }, { n: "G4", d: 0.24 },
+                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.14 }, { n: "Bb4", d: 0.14 }, { n: "G4", d: 0.24 },
+                { n: "Bb4", d: 0.24 }, { n: "A4", d: 0.14 }, { n: "Bb4", d: 0.14 }, { n: "G4", d: 0.24 },
+                { n: "D5", d: 0.24 }, { n: "C5", d: 0.14 }, { n: "D5", d: 0.14 }, { n: "Bb4", d: 0.24 },
+                { n: "D5", d: 0.24 }, { n: "C5", d: 0.14 }, { n: "D5", d: 0.14 }, { n: "Bb4", d: 0.24 },
+                { n: "G5", d: 0.24 }, { n: "G5", d: 0.14 }, { n: "G5", d: 0.14 }, { n: "F5", d: 0.14 }, { n: "Eb5", d: 0.14 },
+                { n: "D5", d: 0.24 }, { n: "D5", d: 0.14 }, { n: "D5", d: 0.14 }, { n: "C5", d: 0.14 }, { n: "Bb4", d: 0.14 },
+                { n: "G4", d: 1.25 }
             ],
-            // 4. Маленькой ёлочке холодно зимой (Полный куплет)
+            // 4. Маленькой ёлочке холодно зимой
             [
                 { n: "G5", d: 0.24 }, { n: "E5", d: 0.24 }, { n: "E5", d: 0.24 }, { n: "G5", d: 0.24 },
                 { n: "E5", d: 0.24 }, { n: "E5", d: 0.24 }, { n: "G5", d: 0.20 }, { n: "F5", d: 0.20 },
                 { n: "E5", d: 0.20 }, { n: "D5", d: 0.20 }, { n: "C5", d: 0.55 },
                 { n: "A5", d: 0.24 }, { n: "C6", d: 0.24 }, { n: "A5", d: 0.24 }, { n: "G5", d: 0.24 },
                 { n: "E5", d: 0.24 }, { n: "E5", d: 0.24 }, { n: "G5", d: 0.20 }, { n: "F5", d: 0.20 },
-                { n: "E5", d: 0.20 }, { n: "D5", d: 0.20 }, { n: "C5", d: 0.85 }
+                { n: "E5", d: 0.20 }, { n: "D5", d: 0.20 }, { n: "C5", d: 1.25 }
             ],
-            // 5. We Wish You a Merry Christmas (Полная строфа с финалом)
+            // 5. We Wish You a Merry Christmas
             [
-                { n: "D5", d: 0.24 }, { n: "G5", d: 0.24 }, { n: "G5", d: 0.13 }, { n: "A5", d: 0.13 },
-                { n: "G5", d: 0.13 }, { n: "F#5", d: 0.13 }, { n: "E5", d: 0.24 }, { n: "E5", d: 0.24 },
-                { n: "E5", d: 0.24 }, { n: "A5", d: 0.24 }, { n: "A5", d: 0.13 }, { n: "B5", d: 0.13 },
-                { n: "A5", d: 0.13 }, { n: "G5", d: 0.13 }, { n: "F#5", d: 0.24 }, { n: "D5", d: 0.24 },
-                { n: "D5", d: 0.24 }, { n: "B5", d: 0.24 }, { n: "B5", d: 0.13 }, { n: "C6", d: 0.13 },
-                { n: "B5", d: 0.13 }, { n: "A5", d: 0.13 }, { n: "G5", d: 0.24 }, { n: "E5", d: 0.24 },
-                { n: "D5", d: 0.13 }, { n: "D5", d: 0.13 }, { n: "E5", d: 0.24 }, { n: "A5", d: 0.24 },
-                { n: "F#5", d: 0.24 }, { n: "G5", d: 0.85 }
+                { n: "D5", d: 0.24 }, { n: "G5", d: 0.24 }, { n: "G5", d: 0.14 }, { n: "A5", d: 0.14 },
+                { n: "G5", d: 0.14 }, { n: "F#5", d: 0.14 }, { n: "E5", d: 0.24 }, { n: "E5", d: 0.24 },
+                { n: "E5", d: 0.24 }, { n: "A5", d: 0.24 }, { n: "A5", d: 0.14 }, { n: "B5", d: 0.14 },
+                { n: "A5", d: 0.14 }, { n: "G5", d: 0.14 }, { n: "F#5", d: 0.24 }, { n: "D5", d: 0.24 },
+                { n: "D5", d: 0.24 }, { n: "B5", d: 0.24 }, { n: "B5", d: 0.14 }, { n: "C6", d: 0.14 },
+                { n: "B5", d: 0.14 }, { n: "A5", d: 0.14 }, { n: "G5", d: 0.24 }, { n: "E5", d: 0.24 },
+                { n: "D5", d: 0.14 }, { n: "D5", d: 0.14 }, { n: "E5", d: 0.24 }, { n: "A5", d: 0.24 },
+                { n: "F#5", d: 0.24 }, { n: "G5", d: 1.25 }
             ],
-            // 6. Танец Феи Драже (Щелкунчик — завершённая музыкальная фраза)
+            // 6. Танец Феи Драже (Щелкунчик)
             [
                 { n: "G5", d: 0.16 }, { n: "E5", d: 0.16 }, { n: "G5", d: 0.28 }, { n: "F#5", d: 0.28 },
                 { n: "D#5", d: 0.28 }, { n: "E5", d: 0.28 }, { n: "D5", d: 0.16 }, { n: "D5", d: 0.16 }, { n: "D5", d: 0.34 },
                 { n: "C#5", d: 0.16 }, { n: "C#5", d: 0.16 }, { n: "C#5", d: 0.34 },
                 { n: "C5", d: 0.16 }, { n: "C5", d: 0.16 }, { n: "C5", d: 0.34 },
-                { n: "B4", d: 0.16 }, { n: "E5", d: 0.16 }, { n: "C5", d: 0.16 }, { n: "E5", d: 0.16 }, { n: "B4", d: 0.85 }
+                { n: "B4", d: 0.16 }, { n: "E5", d: 0.16 }, { n: "C5", d: 0.16 }, { n: "E5", d: 0.16 }, { n: "B4", d: 1.20 }
             ],
-            // 7. Deck the Halls (Две полные фразы до тоники)
+            // 7. Deck the Halls
             [
                 { n: "G5", d: 0.30 }, { n: "F5", d: 0.14 }, { n: "E5", d: 0.22 }, { n: "D5", d: 0.22 },
                 { n: "C5", d: 0.22 }, { n: "D5", d: 0.22 }, { n: "E5", d: 0.22 }, { n: "C5", d: 0.24 },
                 { n: "D5", d: 0.14 }, { n: "E5", d: 0.14 }, { n: "F5", d: 0.14 }, { n: "D5", d: 0.14 },
-                { n: "E5", d: 0.30 }, { n: "D5", d: 0.14 }, { n: "C5", d: 0.22 }, { n: "B4", d: 0.22 }, { n: "C5", d: 0.85 }
+                { n: "E5", d: 0.30 }, { n: "D5", d: 0.14 }, { n: "C5", d: 0.22 }, { n: "B4", d: 0.22 }, { n: "C5", d: 1.25 }
             ],
-            // 8. Тихая ночь (Silent Night — полный куплет до разрешения)
+            // 8. Тихая ночь (Silent Night)
             [
                 { n: "G4", d: 0.36 }, { n: "A4", d: 0.16 }, { n: "G4", d: 0.26 }, { n: "E4", d: 0.52 },
                 { n: "G4", d: 0.36 }, { n: "A4", d: 0.16 }, { n: "G4", d: 0.26 }, { n: "E4", d: 0.52 },
                 { n: "D5", d: 0.42 }, { n: "D5", d: 0.22 }, { n: "B4", d: 0.55 },
                 { n: "C5", d: 0.42 }, { n: "C5", d: 0.22 }, { n: "G4", d: 0.55 },
                 { n: "A4", d: 0.42 }, { n: "A4", d: 0.22 }, { n: "C5", d: 0.36 }, { n: "B4", d: 0.16 }, { n: "A4", d: 0.26 },
-                { n: "G4", d: 0.36 }, { n: "A4", d: 0.16 }, { n: "G4", d: 0.26 }, { n: "E4", d: 0.85 }
+                { n: "G4", d: 0.36 }, { n: "A4", d: 0.16 }, { n: "G4", d: 0.26 }, { n: "E4", d: 1.30 }
             ],
-            // 9. O Tannenbaum (О ёлочка — полный куплет)
+            // 9. O Tannenbaum (О ёлочка)
             [
                 { n: "C5", d: 0.22 }, { n: "F5", d: 0.32 }, { n: "F5", d: 0.15 }, { n: "F5", d: 0.36 },
                 { n: "G5", d: 0.22 }, { n: "A5", d: 0.32 }, { n: "A5", d: 0.15 }, { n: "A5", d: 0.42 },
                 { n: "A5", d: 0.18 }, { n: "G5", d: 0.18 }, { n: "A5", d: 0.18 }, { n: "Bb5", d: 0.34 },
-                { n: "E5", d: 0.34 }, { n: "G5", d: 0.34 }, { n: "F5", d: 0.85 }
+                { n: "E5", d: 0.34 }, { n: "G5", d: 0.34 }, { n: "F5", d: 1.25 }
             ],
-            // 10. Auld Lang Syne (Старый добрый Новый год — полная строфа)
+            // 10. Auld Lang Syne (Старый добрый Новый год)
             [
                 { n: "C5", d: 0.26 }, { n: "F5", d: 0.38 }, { n: "F5", d: 0.18 }, { n: "F5", d: 0.26 },
                 { n: "A5", d: 0.26 }, { n: "G5", d: 0.38 }, { n: "F5", d: 0.18 }, { n: "G5", d: 0.26 }, { n: "A5", d: 0.26 },
                 { n: "F5", d: 0.38 }, { n: "F5", d: 0.18 }, { n: "A5", d: 0.26 }, { n: "C6", d: 0.26 }, { n: "D6", d: 0.65 },
                 { n: "D6", d: 0.26 }, { n: "C6", d: 0.38 }, { n: "A5", d: 0.18 }, { n: "A5", d: 0.26 }, { n: "F5", d: 0.26 },
                 { n: "G5", d: 0.38 }, { n: "F5", d: 0.18 }, { n: "G5", d: 0.26 }, { n: "A5", d: 0.26 },
-                { n: "F5", d: 0.38 }, { n: "D5", d: 0.18 }, { n: "D5", d: 0.26 }, { n: "C5", d: 0.26 }, { n: "F5", d: 0.90 }
+                { n: "F5", d: 0.38 }, { n: "D5", d: 0.18 }, { n: "D5", d: 0.26 }, { n: "C5", d: 0.26 }, { n: "F5", d: 1.35 }
             ]
         ];
 
+        // Состояние аудиоплеера
+        let holidaySynth = null;
+        let scheduledTimers = []; // Массив всех активных таймеров setTimeout
+        let activePlayingIndex = null; // Индекс текущей играющей мелодии
+
         /**
-         * Воспроизведение настоящей новогодней мелодии для выбранной ячейки
+         * Инициализация синтезатора с мягким тембром колокольчика / электропианино
          */
-        async function playHolidaySoundEffect(cellIndex) {
-            if (!gameState.soundEnabled || typeof Tone === "undefined") return;
-
-            try {
-                await Tone.start();
-
-                if (holidaySynth) {
-                    holidaySynth.releaseAll();
-                    holidaySynth.dispose();
-                }
-
+        function ensureSynthInitialized() {
+            if (!holidaySynth && typeof Tone !== "undefined") {
                 holidaySynth = new Tone.PolySynth(Tone.Synth, {
-                    oscillator: { type: "sine" },
+                    oscillator: { type: "triangle" },
                     envelope: {
-                        attack: 0.015,
-                        decay: 0.35,
-                        sustain: 0.15,
+                        attack: 0.03,
+                        decay: 0.25,
+                        sustain: 0.2,
                         release: 0.9
                     }
                 }).toDestination();
+                // Защита от перегруза и клиппинга при полифонии
                 holidaySynth.volume.value = -6;
+            }
+        }
+
+        /**
+         * Полная и чистая остановка текущей мелодии с очисткой всех таймеров
+         */
+        function stopHolidayMelody() {
+            scheduledTimers.forEach((timerId) => clearTimeout(timerId));
+            scheduledTimers = [];
+
+            if (holidaySynth) {
+                holidaySynth.releaseAll();
+            }
+
+            if (activePlayingIndex !== null) {
+                activePlayingIndex = null;
+                renderCalendarGrid();
+            }
+        }
+
+        /**
+         * Воспроизведение или переключение (Toggle) мелодии для выбранной ячейки
+         */
+        async function playHolidaySoundEffect(cellIndex, allowToggle = false) {
+            if (!gameState.soundEnabled || typeof Tone === "undefined") return;
+
+            try {
+                // Активируем AudioContext строго внутри пользовательского клика
+                await Tone.start();
+                ensureSynthInitialized();
+
+                // Повторный клик по уже играющей ячейке останавливает её
+                if (allowToggle && activePlayingIndex === cellIndex) {
+                    stopHolidayMelody();
+                    return;
+                }
+
+                // Останавливаем предыдущую мелодию перед запуском новой
+                stopHolidayMelody();
+
+                activePlayingIndex = cellIndex;
+                renderCalendarGrid();
 
                 const melody = NEW_YEAR_MELODIES[cellIndex % NEW_YEAR_MELODIES.length];
-                let currentTime = Tone.now() + 0.03;
+                let elapsedMs = 0;
 
-                melody.forEach((step) => {
-                    holidaySynth.triggerAttackRelease(step.n, step.d * 0.9, currentTime);
-                    currentTime += step.d;
+                // Последовательно планируем ноты через setTimeout
+                melody.forEach((note) => {
+                    const timerId = setTimeout(() => {
+                        if (!gameState.soundEnabled || activePlayingIndex !== cellIndex || !holidaySynth) return;
+                        // Разделяем повторяющиеся ноты коэффициентом 0.92
+                        const noteDuration = Math.max(0.08, note.d * 0.92);
+                        holidaySynth.triggerAttackRelease(note.n, noteDuration);
+                    }, elapsedMs);
+
+                    scheduledTimers.push(timerId);
+                    elapsedMs += note.d * 1000;
                 });
+
+                // Сброс активного состояния кнопки с буфером +250 мс после финальной ноты
+                const finishTimerId = setTimeout(() => {
+                    if (activePlayingIndex === cellIndex) {
+                        activePlayingIndex = null;
+                        scheduledTimers = [];
+                        renderCalendarGrid();
+                    }
+                }, elapsedMs + 250);
+
+                scheduledTimers.push(finishTimerId);
             } catch (e) {
                 console.warn("Ошибка воспроизведения новогодней мелодии:", e);
             }
@@ -528,8 +531,8 @@
 
         function toggleSound() {
             gameState.soundEnabled = !gameState.soundEnabled;
-            if (!gameState.soundEnabled && holidaySynth) {
-                holidaySynth.releaseAll();
+            if (!gameState.soundEnabled) {
+                stopHolidayMelody();
             }
             updateSoundUI();
             saveGame();
@@ -553,20 +556,24 @@
         }
 
         /**
-         * Отрисовка 10 ячеек календаря (16–25 декабря) с уникальными SVG-ёлочками
+         * Отрисовка 10 ячеек календаря через DocumentFragment для мгновенного рендеринга
          */
         function renderCalendarGrid() {
             const grid = document.getElementById("calendar-grid");
-            grid.innerHTML = "";
+            const fragment = document.createDocumentFragment();
 
             gameState.days.forEach((item, index) => {
                 const card = document.createElement("div");
+                const isPlaying = activePlayingIndex === index;
 
                 if (item.opened) {
-                    card.className = "relative rounded-2xl p-4 bg-gradient-to-br from-emerald-950/90 via-slate-900/95 to-amber-950/70 border-2 border-amber-400/70 shadow-lg flex flex-col items-center justify-between text-center cursor-pointer hover:scale-[1.03] transition-transform min-h-[148px]";
+                    card.className = `relative rounded-2xl p-4 bg-gradient-to-br from-emerald-950/90 via-slate-900/95 to-amber-950/70 border-2 ${isPlaying ? "border-emerald-400 ring-2 ring-emerald-400/50 scale-[1.03]" : "border-amber-400/70"} shadow-lg flex flex-col items-center justify-between text-center cursor-pointer hover:scale-[1.03] transition-all min-h-[148px]`;
                     card.onclick = () => {
-                        playHolidaySoundEffect(index);
-                        showCodePopup(item, false);
+                        const wasPlaying = activePlayingIndex === index;
+                        playHolidaySoundEffect(index, true);
+                        if (!wasPlaying) {
+                            showCodePopup(item, false);
+                        }
                     };
                     card.innerHTML = `
                         <div class="w-full flex items-center justify-between text-[11px] font-bold text-amber-300/90">
@@ -577,8 +584,8 @@
                             <div class="text-[10px] uppercase tracking-widest text-emerald-300/80 mb-0.5">КОД</div>
                             <div class="mono-code text-3xl sm:text-4xl font-black text-amber-400 tracking-wider drop-shadow">${item.code}</div>
                         </div>
-                        <div class="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
-                            <span>🔔</span> Открыть
+                        <div class="text-[11px] font-semibold ${isPlaying ? "text-emerald-300" : "text-slate-300"} flex items-center gap-1">
+                            <span>${isPlaying ? "⏹️" : "🔔"}</span> ${isPlaying ? "Стоп" : "Играть"}
                         </div>
                     `;
                 } else {
@@ -597,8 +604,11 @@
                     `;
                 }
 
-                grid.appendChild(card);
+                fragment.appendChild(card);
             });
+
+            grid.innerHTML = "";
+            grid.appendChild(fragment);
         }
 
         function openDayCell(index) {
@@ -607,10 +617,9 @@
 
             item.opened = true;
             saveGame();
-            renderCalendarGrid();
 
             launchFireworks(window.innerWidth / 2, window.innerHeight / 2);
-            playHolidaySoundEffect(index);
+            playHolidaySoundEffect(index, false);
             showCodePopup(item, true);
         }
 
@@ -675,6 +684,7 @@
         }
 
         function confirmResetGame() {
+            stopHolidayMelody();
             closeResetModal();
             closeVictoryModal();
             closeCodePopup();
