@@ -335,31 +335,30 @@
             victoryShown: false
         };
 
-        /**
-         * Генерация 10 уникальных 3-значных кодов (первый код — 263)
-         */
-        function generateUniqueCodes() {
-            const firstCode = "263";
-            const presetExamples = ["365", "956"];
-            const used = new Set([firstCode, ...presetExamples]);
-            const codes = [firstCode, ...presetExamples];
-
-            while (codes.length < 10) {
-                const num = Math.floor(100 + Math.random() * 900).toString();
-                if (!used.has(num)) {
-                    used.add(num);
-                    codes.push(num);
-                }
-            }
-            return codes;
-        }
+        // Фиксированный порядок кодов для ячеек №1 — №10 (не меняется никогда)
+        const FIXED_CODES = [
+            "263", // 1
+            "365", // 2
+            "956", // 3
+            "225", // 4
+            "992", // 5
+            "466", // 6
+            "485", // 7
+            "200", // 8
+            "656", // 9
+            "368"  // 10
+        ];
 
         function initGame() {
-            const saved = localStorage.getItem("ny2027_calendar_v4_save");
+            const saved = localStorage.getItem("ny2027_calendar_v5_save");
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
                     if (parsed && Array.isArray(parsed.days) && parsed.days.length === 10) {
+                        // Гарантируем, что коды всегда соответствуют зафиксированному списку
+                        parsed.days.forEach((d, idx) => {
+                            d.code = FIXED_CODES[idx];
+                        });
                         gameState = parsed;
                         updateSoundUI();
                         renderAll();
@@ -374,11 +373,10 @@
         }
 
         function createNewGameData() {
-            const codes = generateUniqueCodes();
-            gameState.days = Array.from({ length: 10 }, (_, idx) => ({
+            gameState.days = FIXED_CODES.map((code, idx) => ({
                 number: idx + 1,
                 day: 16 + idx,
-                code: codes[idx],
+                code: code,
                 opened: false
             }));
             gameState.victoryShown = false;
@@ -386,7 +384,7 @@
         }
 
         function saveGame() {
-            localStorage.setItem("ny2027_calendar_v4_save", JSON.stringify(gameState));
+            localStorage.setItem("ny2027_calendar_v5_save", JSON.stringify(gameState));
         }
 
         /**
